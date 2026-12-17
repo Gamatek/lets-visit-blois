@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
+
 export default async function teamsRoutes(fastify) {
     fastify.post("/join", {
-        onRequest: [fastify.authenticate],
+        config: { rateLimit: { max: 15, timeWindow: "1 minute" } },
         schema: {
             body: {
                 type: "object",
@@ -14,7 +16,9 @@ export default async function teamsRoutes(fastify) {
         const joinCode = request.body.joinCode.trim().toUpperCase();
 
         const [teams] = await fastify.mysql.execute(
-            "SELECT id, event_id AS eventId, name, establishment, start_step AS startStep, direction FROM teams WHERE join_code = ?",
+            `SELECT id, event_id AS eventId, name, establishment,
+                    join_code AS joinCode, start_step AS startStep, direction
+             FROM teams WHERE join_code = ?`,
             [joinCode]
         );
 
@@ -23,11 +27,13 @@ export default async function teamsRoutes(fastify) {
             return reply.code(404).send({ error: "Team join code not found" });
         }
 
-        await fastify.mysql.execute(
-            "UPDATE users SET team_id = ? WHERE id = ?",
-            [team.id, request.user.id]
-        );
+        const token = fastify.jwt.sign({
+            type: "team",
+            teamId: team.id,
+            deviceId: crypto.randomUUID(),
+            role: "participant"
+        });
 
-        return { message: `Joined team ${team.name}`, team };
+        return { token, team };
     });
 }

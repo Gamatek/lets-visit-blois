@@ -43,11 +43,11 @@ export default async function adminRoutes(fastify) {
     fastify.get("/alerts", async () => {
         const [rows] = await fastify.mysql.execute(`
             SELECT a.id, a.distance_meters AS distanceMeters, a.elapsed_seconds AS elapsedSeconds,
-                   a.speed_kmh AS speedKmh, a.created_at AS createdAt,
-                   t.name AS teamName, u.username
+                a.speed_kmh AS speedKmh, a.created_at AS createdAt,
+                t.name AS teamName, COALESCE(u.username, 'team device') AS username
             FROM gps_alerts a
             JOIN teams t ON t.id = a.team_id
-            JOIN users u ON u.id = a.user_id
+            LEFT JOIN users u ON u.id = a.user_id
             WHERE a.resolved = FALSE
             ORDER BY a.created_at DESC
         `);

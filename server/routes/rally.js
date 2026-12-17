@@ -2,15 +2,12 @@ import { orderStepsForTeam, evaluateAnswer, parseJsonField, detectGpsSpoofing } 
 
 const lastUserPings = new Map(); // userId -> { lat, lng, timestamp }
 
-async function getUserTeam(fastify, userId) {
-    const [rows] = await fastify.mysql.execute(
-        `SELECT t.*
-         FROM users u
-         JOIN teams t ON t.id = u.team_id
-         WHERE u.id = ?`,
-        [userId]
-    );
-    return rows[0] || null;
+async function getSessionTeam(fastify, jwtUser) {
+    if (jwtUser.teamId) {
+        const [rows] = await fastify.mysql.execute("SELECT * FROM teams WHERE id = ?", [jwtUser.teamId]);
+        return rows[0] || null;
+    }
+    return null;
 }
 
 async function getOrderedRallyData(fastify, team) {
@@ -59,7 +56,7 @@ export default async function rallyRoutes(fastify) {
     fastify.addHook("onRequest", fastify.authenticate);
 
     fastify.get("/state", async (request, reply) => {
-        const team = await getUserTeam(fastify, request.user.id);
+        const team = await getSessionTeam(fastify, request.user);
         if (!team) return reply.code(400).send({ error: "You must join a team first" });
 
         const { orderedSteps, currentStep, totalScore, completedCount } =
@@ -89,14 +86,15 @@ export default async function rallyRoutes(fastify) {
             }
         }
     }, async (request, reply) => {
-        const team = await getUserTeam(fastify, request.user.id);
+        const team = await getSessionTeam(fastify, request.user);
         if (!team) return reply.code(400).send({ error: "You must join a team first" });
 
         const { lat, lng } = request.body;
         const now = Date.now();
-        const prevPing = lastUserPings.get(request.user.id);
+        const pingKey = request.user.deviceId || `user-${request.user.id}`;
+        const prevPing = lastUserPings.get(pingKey);
         const nextPing = { lat, lng, timestamp: now };
-        lastUserPings.set(request.user.id, nextPing);
+        lastUserPings.set(pingKey, nextPing);
 
         // Anti-spoofing check (impossible walking speed / GPS teleportation)
         const spoofCheck = detectGpsSpoofing(prevPing, nextPing);
@@ -104,7 +102,7 @@ export default async function rallyRoutes(fastify) {
             await fastify.mysql.execute(
                 `INSERT INTO gps_alerts (team_id, user_id, distance_meters, elapsed_seconds, speed_kmh, created_at)
                  VALUES (?, ?, ?, ?, ?, ?)`,
-                [team.id, request.user.id, spoofCheck.distanceMeters, spoofCheck.elapsedSeconds, spoofCheck.speedKmh, now]
+                [team.id, request.user.id || null, spoofCheck.distanceMeters, spoofCheck.elapsedSeconds, spoofCheck.speedKmh, now]
             );
             fastify.sse.notifyAdmins("cheat_alert", {
                 teamId: team.id,
@@ -154,7 +152,7 @@ export default async function rallyRoutes(fastify) {
     });
 
     fastify.post("/steps/:stepId/clue", async (request, reply) => {
-        const team = await getUserTeam(fastify, request.user.id);
+        const team = await getSessionTeam(fastify, request.user);
         if (!team) return reply.code(400).send({ error: "You must join a team first" });
 
         const stepId = Number(request.params.stepId);
@@ -192,7 +190,7 @@ export default async function rallyRoutes(fastify) {
             }
         }
     }, async (request, reply) => {
-        const team = await getUserTeam(fastify, request.user.id);
+        const team = await getSessionTeam(fastify, request.user);
         if (!team) return reply.code(400).send({ error: "You must join a team first" });
 
         const stepId = Number(request.params.stepId);

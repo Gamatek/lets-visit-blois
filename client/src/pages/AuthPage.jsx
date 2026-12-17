@@ -5,7 +5,7 @@ import { IconQrCode } from "../components/Icons.jsx";
 import ui from "../styles/ui.module.css";
 import styles from "./AuthPage.module.css";
 
-export default function AuthPage({ pendingJoinCode, onAuthenticated }) {
+export default function AuthPage({ pendingJoinCode, onAuthenticated, onBack }) {
     const [mode, setMode] = useState("login");
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
@@ -100,6 +100,10 @@ export default function AuthPage({ pendingJoinCode, onAuthenticated }) {
 
                     <button class={cx(ui.btn, ui.btnPrimary)} type="submit" disabled={loading}>
                         {loading ? "Loading..." : mode === "login" ? "Sign In" : "Create Account"}
+                    </button>
+
+                    <button type="button" class={cx(ui.btn, ui.btnGhost)} style="margin-top:10px;" onClick={onBack}>
+                        ← Back to Team Join
                     </button>
                 </form>
             </div>

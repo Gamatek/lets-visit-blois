@@ -12,66 +12,59 @@ import "./index.css";
 import ui from "./styles/ui.module.css";
 
 function App() {
-    const [user, setUser] = useState(null);
+    const [session, setSession] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [pendingJoinCode, setPendingJoinCode] = useState(null);
+    const [showOrganizerAuth, setShowOrganizerAuth] = useState(false);
+    const [joinFallback, setJoinFallback] = useState({ code: "", error: "" });
 
-    // Detect ?join=BLOIS-02 from scanned QR code URLs
     useEffect(() => {
-        const params = new URLSearchParams(window.location.search);
-        const urlCode = params.get("join")?.trim().toUpperCase();
+        async function bootstrap() {
+            const params = new URLSearchParams(window.location.search);
+            const urlCode = params.get("join")?.trim().toUpperCase();
 
-        if (urlCode) {
-            storage.setPendingJoin(urlCode);
-            setPendingJoinCode(urlCode);
-            // Clean ?join= from URL bar
-            params.delete("join");
-            const cleanUrl = window.location.pathname + (params.toString() ? `?${params}` : "");
-            window.history.replaceState({}, "", cleanUrl);
-        } else {
-            setPendingJoinCode(storage.getPendingJoin());
-        }
-    }, []);
+            // 1. Scanned QR code (?join=BLOIS-01) -> join immediately with zero account!
+            if (urlCode) {
+                params.delete("join");
+                const cleanUrl = window.location.pathname + (params.toString() ? `?${params}` : "");
+                window.history.replaceState({}, "", cleanUrl);
 
-    // Restore session on startup
-    useEffect(() => {
-        async function restoreSession() {
+                try {
+                    const data = await api.teams.join(urlCode);
+                    storage.setToken(data.token);
+                    setSession({ type: "team", role: "participant", teamId: data.team.id, team: data.team });
+                    setLoading(false);
+                    return;
+                } catch (err) {
+                    setJoinFallback({ code: urlCode, error: err.message });
+                    setLoading(false);
+                    return;
+                }
+            }
+
+            // 2. Otherwise restore existing team or organizer session
             if (!storage.getToken()) {
                 setLoading(false);
                 return;
             }
+
             try {
                 const me = await api.auth.me();
-                await applyPendingJoinIfNeeded(me);
+                setSession(me);
             } catch {
                 storage.clearToken();
-                setUser(null);
+                setSession(null);
             } finally {
                 setLoading(false);
             }
         }
-        restoreSession();
-    }, []);
 
-    async function applyPendingJoinIfNeeded(authenticatedUser) {
-        const code = storage.getPendingJoin();
-        if (code && authenticatedUser.role === "participant" && !authenticatedUser.teamId) {
-            try {
-                const { team } = await api.teams.join(code);
-                storage.clearPendingJoin();
-                setPendingJoinCode(null);
-                setUser({ ...authenticatedUser, teamId: team.id });
-                return;
-            } catch {
-                // Keep code prefilled on JoinTeamPage if invalid
-            }
-        }
-        setUser(authenticatedUser);
-    }
+        bootstrap();
+    }, []);
 
     function handleLogout() {
         storage.clearToken();
-        setUser(null);
+        setSession(null);
+        setShowOrganizerAuth(false);
     }
 
     if (loading) {
@@ -83,30 +76,55 @@ function App() {
         );
     }
 
-    if (!user) {
-        return <AuthPage pendingJoinCode={pendingJoinCode} onAuthenticated={applyPendingJoinIfNeeded} />;
-    }
-
-    if (["organizer", "admin"].includes(user.role)) {
-        return <AdminPage user={user} onLogout={handleLogout} />;
-    }
-
-    if (!user.teamId) {
+    if (!session) {
+        if (showOrganizerAuth) {
+            return (
+                <AuthPage
+                    onAuthenticated={(user) => setSession({ type: "user", ...user })}
+                    onBack={() => setShowOrganizerAuth(false)}
+                />
+            );
+        }
         return (
             <JoinTeamPage
-                user={user}
-                initialCode={pendingJoinCode || ""}
-                onJoined={(team) => {
-                    storage.clearPendingJoin();
-                    setPendingJoinCode(null);
-                    setUser({ ...user, teamId: team.id });
-                }}
-                onLogout={handleLogout}
+                initialCode={joinFallback.code}
+                initialError={joinFallback.error}
+                onJoined={(team) => setSession({ type: "team", role: "participant", teamId: team.id, team })}
+                onOpenOrganizer={() => setShowOrganizerAuth(true)}
             />
         );
     }
 
-    return <PlayPage onLogout={handleLogout} />;
+    if (session.type === "team") {
+        return (
+            <PlayPage
+                onLogout={() => {
+                    if (confirm("Leave your team session on this device?")) handleLogout();
+                }}
+            />
+        );
+    }
+
+    if (["organizer", "admin"].includes(session.role)) {
+        return <AdminPage user={session} onLogout={handleLogout} />;
+    }
+
+    // Newly registered SAM member waiting to be promoted to "organizer" by an admin
+    return (
+        <main class={ui.centerScreen}>
+            <div class={ui.card} style="text-align:center;">
+                <img src="/trefle.svg" alt="Pending" class={ui.logo} />
+                <h1 class={ui.title}>Access Pending</h1>
+                <p class={ui.subtitle}>
+                    Your organizer account <strong>@{session.username}</strong> has been created.
+                    Ask an administrator to grant you Organizer access in the Users tab.
+                </p>
+                <button type="button" class={cx(ui.btn, ui.btnSecondary)} onClick={handleLogout}>
+                    Back to Home
+                </button>
+            </div>
+        </main>
+    );
 }
 
 render(<App/>, document.getElementById("app"));

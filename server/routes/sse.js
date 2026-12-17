@@ -18,15 +18,12 @@ export default async function sseRoutes(fastify) {
         const user = verifySseUser(fastify, request);
         if (!user) return reply.code(401).send({ error: "Authentication required" });
 
-        const [rows] = await fastify.mysql.execute(
-            "SELECT team_id FROM users WHERE id = ?",
-            [user.id]
-        );
+        if (!user.teamId) return reply.code(400).send({ error: "You must join a team first" });
 
-        const teamId = rows[0]?.team_id;
-        if (!teamId) return reply.code(400).send({ error: "You must join a team first" });
+        const [rows] = await fastify.mysql.execute("SELECT id FROM teams WHERE id = ?", [user.teamId]);
+        if (!rows[0]) return reply.code(404).send({ error: "Team not found" });
 
-        fastify.sse.subscribeTeam(teamId, request, reply);
+        fastify.sse.subscribeTeam(user.teamId, request, reply);
     });
 
     fastify.get("/admin", async (request, reply) => {

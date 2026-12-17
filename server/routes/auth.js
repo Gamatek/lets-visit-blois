@@ -88,12 +88,25 @@ export default async function authRoutes(fastify) {
     });
 
     fastify.get("/me", { onRequest: [fastify.authenticate] }, async (request, reply) => {
+        // Passwordless team session
+        if (request.user.type === "team") {
+            const [teams] = await fastify.mysql.execute(
+                `SELECT id, event_id AS eventId, name, establishment,
+                        join_code AS joinCode, start_step AS startStep, direction
+                 FROM teams WHERE id = ?`,
+                [request.user.teamId]
+            );
+            if (!teams[0]) return reply.code(404).send({ error: "Team no longer exists" });
+            return { type: "team", role: "participant", teamId: teams[0].id, team: teams[0] };
+        }
+
+        // Organizer / Admin session
         const [rows] = await fastify.mysql.execute(
-            `SELECT id, username, first_name AS firstName, last_name AS lastName, role, team_id AS teamId
+            `SELECT id, username, first_name AS firstName, last_name AS lastName, role
              FROM users WHERE id = ?`,
             [request.user.id]
         );
         if (!rows[0]) return reply.code(404).send({ error: "User not found" });
-        return rows[0];
+        return { type: "user", ...rows[0] };
     });
 }

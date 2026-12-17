@@ -1,13 +1,13 @@
 import { useState } from "preact/hooks";
 import cx from "classnames";
-import { api } from "../services/api.js";
-import { IconArrowRight, IconLogOut } from "../components/Icons.jsx";
+import { api, storage } from "../services/api.js";
+import { IconArrowRight, IconSliders } from "../components/Icons.jsx";
 import ui from "../styles/ui.module.css";
 import styles from "./JoinTeamPage.module.css";
 
-export default function JoinTeamPage({ user, initialCode = "", onJoined, onLogout }) {
+export default function JoinTeamPage({ initialCode = "", initialError = "", onJoined, onOpenOrganizer }) {
     const [joinCode, setJoinCode] = useState(initialCode);
-    const [error, setError] = useState("");
+    const [error, setError] = useState(initialError);
     const [loading, setLoading] = useState(false);
 
     async function handleJoin(e) {
@@ -17,6 +17,7 @@ export default function JoinTeamPage({ user, initialCode = "", onJoined, onLogou
 
         try {
             const data = await api.teams.join(joinCode);
+            storage.setToken(data.token);
             onJoined(data.team);
         } catch (err) {
             setError(err.message);
@@ -29,9 +30,9 @@ export default function JoinTeamPage({ user, initialCode = "", onJoined, onLogou
         <main class={ui.centerScreen}>
             <div class={ui.card}>
                 <img src="/trefle.svg" alt="Let's Visit Blois" class={ui.logo} />
-                <h1 class={ui.title}>Welcome, {user.firstName}</h1>
+                <h1 class={ui.title}>Let's Visit Blois</h1>
                 <p class={ui.subtitle}>
-                    Enter your team join code or scan your team's QR code with your phone camera.
+                    Scan your team's QR code with your camera or enter your join code to start the rally.
                 </p>
 
                 {error && <div class={cx(ui.banner, ui.bannerError)}>{error}</div>}
@@ -51,14 +52,14 @@ export default function JoinTeamPage({ user, initialCode = "", onJoined, onLogou
                     </div>
 
                     <button class={cx(ui.btn, ui.btnPrimary)} type="submit" disabled={loading || !joinCode.trim()}>
-                        <span>{loading ? "Joining..." : "Join Team"}</span>
+                        <span>{loading ? "Joining..." : "Start Rally"}</span>
                         <IconArrowRight />
                     </button>
                 </form>
 
-                <button type="button" class={cx(ui.btn, ui.btnGhost, styles.logoutBtn)} onClick={onLogout}>
-                    <IconLogOut />
-                    <span>Sign Out</span>
+                <button type="button" class={cx(ui.btn, ui.btnGhost, styles.logoutBtn)} onClick={onOpenOrganizer}>
+                    <IconSliders />
+                    <span>Organizer Access (BTS SAM)</span>
                 </button>
             </div>
         </main>
