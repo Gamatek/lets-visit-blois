@@ -15,7 +15,7 @@ export default function LocationPickerMap({ lat, lng, existingSteps = [], onSele
         if (!containerRef.current || mapRef.current) return;
 
         const map = L.map(containerRef.current).setView(BLOIS_CENTER, 15);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
             attribution: "&copy; OpenStreetMap"
         }).addTo(map);

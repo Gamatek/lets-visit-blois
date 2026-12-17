@@ -16,7 +16,7 @@ export default function MapView({ steps, currentStep, userPos }) {
         if (!containerRef.current || mapRef.current) return;
 
         const map = L.map(containerRef.current, { zoomControl: false }).setView(BLOIS_CENTER, 16);
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
             maxZoom: 19,
             attribution: "&copy; OpenStreetMap"
         }).addTo(map);

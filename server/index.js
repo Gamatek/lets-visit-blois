@@ -37,14 +37,16 @@ const fastify = Fastify({
 });
 
 fastify.register(fastifyHelmet, {
-     contentSecurityPolicy: {
-         directives: {
-             defaultSrc: ["'self'"],
-             imgSrc: ["'self'", "data:", "https://*.tile.openstreetmap.org"],
-             connectSrc: ["'self'", "https://router.project-osrm.org"],
-             styleSrc: ["'self'", "'unsafe-inline'"]
-         }
-     }
+    crossOriginOpenerPolicy: { policy: "same-origin" },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            imgSrc: ["'self'", "data:", "https://tile.openstreetmap.org", "https://*.tile.openstreetmap.org"],
+            connectSrc: ["'self'", "https://router.project-osrm.org"],
+            styleSrc: ["'self'", "'unsafe-inline'"]
+        }
+    }
 });
 
 fastify.register(fastifyRateLimit, {
