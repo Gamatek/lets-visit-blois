@@ -1,0 +1,255 @@
+.centerScreen {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    background: radial-gradient(ellipse 80% 50% at 50% -10%, var(--bg-radial), transparent 70%), var(--bg);
+}
+
+.card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 26px;
+    box-shadow: var(--shadow-md), var(--specular);
+    animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.logo {
+    width: 56px;
+    height: 56px;
+    display: block;
+    margin: 0 auto 14px;
+    animation: float 3.5s ease-in-out infinite;
+    filter: drop-shadow(0 6px 12px rgba(5, 150, 105, 0.2));
+}
+
+.title {
+    margin: 0;
+    text-align: center;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--text);
+}
+
+.subtitle {
+    margin: 6px 0 22px;
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--muted);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.field label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+}
+
+.input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 13px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    background: var(--surface-subtle);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: border-color 0.16s, box-shadow 0.16s, background-color 0.16s;
+}
+
+.input:hover:not(:focus) {
+    border-color: var(--muted);
+}
+
+.input:focus {
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: transform 0.12s, background-color 0.16s, border-color 0.16s, color 0.16s, opacity 0.16s;
+}
+
+.btn:active:not(:disabled) { transform: scale(0.985); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.btnPrimary {
+    background: var(--accent);
+    color: #ffffff;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.btnPrimary:hover:not(:disabled) { background: var(--accent-hover); }
+
+.btnGlow {
+    animation: ctaGlow 2.2s ease-in-out infinite;
+}
+
+.btnSecondary {
+    background: var(--surface-subtle);
+    color: var(--text);
+    border-color: var(--border-strong);
+}
+.btnSecondary:hover:not(:disabled) { background: var(--surface-hover); }
+
+.btnOutline {
+    background: transparent;
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.btnOutline:hover:not(:disabled) { background: var(--accent-soft); }
+
+.btnWarn {
+    background: var(--gold-soft);
+    color: var(--gold);
+    border-color: transparent;
+}
+.btnWarn:hover:not(:disabled) { filter: brightness(0.95); }
+
+.btnDanger {
+    background: var(--danger);
+    color: #ffffff;
+}
+.btnDanger:hover:not(:disabled) { opacity: 0.9; }
+
+.btnDangerGhost {
+    background: transparent;
+    color: var(--danger);
+}
+.btnDangerGhost:hover:not(:disabled) { background: var(--danger-soft); }
+
+.btnGhost {
+    background: transparent;
+    color: var(--muted);
+    min-height: 36px;
+}
+.btnGhost:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--surface-subtle);
+}
+
+.btnSm {
+    min-height: 34px;
+    width: auto;
+    padding: 0 12px;
+    font-size: 0.82rem;
+    border-radius: 9px;
+}
+
+.btnIcon {
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+    border-radius: 9px;
+}
+
+.banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.86rem;
+    font-weight: 500;
+    line-height: 1.4;
+    margin-bottom: 14px;
+    border: 1px solid transparent;
+    animation: popIn 0.22s ease;
+}
+
+.bannerGreen { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-ring); }
+.bannerError { background: var(--danger-soft); color: var(--danger); animation: shake 0.35s ease; }
+.bannerInfo { background: var(--info-soft); color: var(--info); }
+.bannerWarn { background: var(--gold-soft); color: var(--gold); }
+
+.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+}
+
+.pillGold { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+.pillGreen { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.pillDanger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+
+.liveDot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+}
+.liveDotOnline {
+    background: #10b981;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.modalBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(2, 6, 23, 0.62);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+}
+
+@media (min-width: 640px) {
+    .modalBackdrop { align-items: center; }
+}
+
+.modalCard {
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: var(--shadow-lg), var(--specular);
+    animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tabular {
+    font-variant-numeric: tabular-nums;
+}

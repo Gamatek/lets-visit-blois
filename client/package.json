@@ -10,7 +10,11 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "preact": "^11.3.0"
+    "canvas-confetti": "^1.9.4",
+    "classnames": "^2.5.1",
+    "leaflet": "^1.9.4",
+    "preact": "^11.3.0",
+    "qrcode.react": "^4.2.0"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

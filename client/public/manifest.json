@@ -1,0 +1,21 @@
+{
+    "name": "Let's Visit Blois",
+    "short_name": "Let's Visit Blois",
+    "description": "St. Patrick's Day 2027 geolocated urban rally in Blois",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#0b120e",
+    "theme_color": "#15803d",
+    "icons": [
+        {
+            "src": "/trefle-512x512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "/trefle.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        }
+    ]
+}
