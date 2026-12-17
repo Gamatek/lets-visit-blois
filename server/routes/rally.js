@@ -1,4 +1,6 @@
-import { getTeamStepOrder, evaluateAnswer, parseJsonField } from "../utils.js";
+import { orderStepsForTeam, evaluateAnswer, parseJsonField, detectGpsSpoofing } from "../utils.js";
+
+const lastUserPings = new Map(); // userId -> { lat, lng, timestamp }
 
 async function getUserTeam(fastify, userId) {
     const [rows] = await fastify.mysql.execute(
@@ -27,30 +29,24 @@ async function getOrderedRallyData(fastify, team) {
     );
 
     const progressByStep = new Map(progress.map((p) => [p.step_id, p]));
-    const stepByNumber = new Map(steps.map((s) => [s.number, s]));
-    const order = getTeamStepOrder(steps.length, team.start_step, team.direction);
+    const reordered = orderStepsForTeam(steps, team.start_step, team.direction);
 
-    const orderedSteps = order
-        .map((num, idx) => {
-            const step = stepByNumber.get(num);
-            if (!step) return null;
-            const prog = progressByStep.get(step.id);
-
-            return {
-                rank: idx + 1,
-                id: step.id,
-                number: step.number,
-                positionName: step.position_name,
-                lat: step.lat,
-                lng: step.lng,
-                radiusMeters: step.radius_meters,
-                completed: Boolean(prog?.completed_at),
-                status: prog?.status || "locked",
-                usedClue: Boolean(prog?.used_clue),
-                pointsEarned: prog?.points_earned || 0
-            };
-        })
-        .filter(Boolean);
+    const orderedSteps = reordered.map((step, idx) => {
+        const prog = progressByStep.get(step.id);
+        return {
+            rank: idx + 1,
+            id: step.id,
+            number: step.number,
+            positionName: step.position_name,
+            lat: step.lat,
+            lng: step.lng,
+            radiusMeters: step.radius_meters,
+            completed: Boolean(prog?.completed_at),
+            status: prog?.status || "locked",
+            usedClue: Boolean(prog?.used_clue),
+            pointsEarned: prog?.points_earned || 0
+        };
+    });
 
     const currentStep = orderedSteps.find((s) => !s.completed) || null;
     const totalScore = orderedSteps.reduce((sum, s) => sum + s.pointsEarned, 0);
@@ -81,6 +77,7 @@ export default async function rallyRoutes(fastify) {
     });
 
     fastify.post("/location", {
+        config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
         schema: {
             body: {
                 type: "object",
@@ -95,11 +92,31 @@ export default async function rallyRoutes(fastify) {
         const team = await getUserTeam(fastify, request.user.id);
         if (!team) return reply.code(400).send({ error: "You must join a team first" });
 
+        const { lat, lng } = request.body;
+        const now = Date.now();
+        const prevPing = lastUserPings.get(request.user.id);
+        const nextPing = { lat, lng, timestamp: now };
+        lastUserPings.set(request.user.id, nextPing);
+
+        // Anti-spoofing check (impossible walking speed / GPS teleportation)
+        const spoofCheck = detectGpsSpoofing(prevPing, nextPing);
+        if (spoofCheck.suspicious) {
+            await fastify.mysql.execute(
+                `INSERT INTO gps_alerts (team_id, user_id, distance_meters, elapsed_seconds, speed_kmh, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?)`,
+                [team.id, request.user.id, spoofCheck.distanceMeters, spoofCheck.elapsedSeconds, spoofCheck.speedKmh, now]
+            );
+            fastify.sse.notifyAdmins("cheat_alert", {
+                teamId: team.id,
+                teamName: team.name,
+                distanceMeters: spoofCheck.distanceMeters,
+                speedKmh: spoofCheck.speedKmh
+            });
+        }
+
         const { currentStep } = await getOrderedRallyData(fastify, team);
         if (!currentStep) return { finished: true, unlocked: false };
 
-        const { lat, lng } = request.body;
-        // MySQL POINT() expects (longitude, latitude)
         const [rows] = await fastify.mysql.execute(
             `SELECT id, number, position_name, radius_meters, question, question_type, options,
                     (clue IS NOT NULL AND clue != '') AS has_clue, max_points,
@@ -190,7 +207,6 @@ export default async function rallyRoutes(fastify) {
         const step = stepRows[0];
         if (!step) return reply.code(404).send({ error: "Step not found" });
 
-        // +15m buffer to account for GPS drift while typing the answer
         if (step.distance_meters > step.radius_meters + 15) {
             return reply.code(403).send({
                 error: "You are too far from the checkpoint to submit an answer",

@@ -95,6 +95,21 @@ export default fp(async function databasePlugin(fastify) {
             )
         `);
 
+        await fastify.mysql.execute(`
+            CREATE TABLE IF NOT EXISTS gps_alerts (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                team_id INT NOT NULL,
+                user_id INT NOT NULL,
+                distance_meters INT NOT NULL,
+                elapsed_seconds INT NOT NULL,
+                speed_kmh DECIMAL(6, 1) NOT NULL,
+                created_at BIGINT UNSIGNED NOT NULL,
+                resolved BOOLEAN NOT NULL DEFAULT FALSE,
+                FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        `);
+
         fastify.log.info("MySQL database initialized");
     });
 });

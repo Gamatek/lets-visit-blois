@@ -1,6 +1,11 @@
 import "dotenv/config";
 import Fastify, { LogController } from "fastify";
 import fastifyCors from "@fastify/cors";
+import fastifyHelmet from "@fastify/helmet";
+import fastifyRateLimit from "@fastify/rate-limit";
+import fastifyStatic from "@fastify/static";
+import fs from "node:fs";
+import path from "node:path";
 
 import authPlugin from "./plugins/auth.js";
 import databasePlugin from "./plugins/database.js";
@@ -12,6 +17,7 @@ import rallyRoutes from "./routes/rally.js";
 import sseRoutes from "./routes/sse.js";
 import teamsRoutes from "./routes/teams.js";
 
+const __dirname = import.meta.dirname;
 
 const fastify = Fastify({
     logger: {
@@ -30,6 +36,23 @@ const fastify = Fastify({
     trustProxy: true
 });
 
+fastify.register(fastifyHelmet, {
+     contentSecurityPolicy: {
+         directives: {
+             defaultSrc: ["'self'"],
+             imgSrc: ["'self'", "data:", "https://*.tile.openstreetmap.org"],
+             connectSrc: ["'self'", "https://router.project-osrm.org"],
+             styleSrc: ["'self'", "'unsafe-inline'"]
+         }
+     }
+});
+
+fastify.register(fastifyRateLimit, {
+    global: true,
+    max: 120,
+    timeWindow: "1 minute"
+});
+
 fastify.register(fastifyCors, {
     origin: process.env.CORS_ORIGIN || true,
     credentials: true
@@ -44,6 +67,20 @@ fastify.register(authRoutes, { prefix: "/api/auth" });
 fastify.register(rallyRoutes, { prefix: "/api/rally" });
 fastify.register(sseRoutes, { prefix: "/api/sse" });
 fastify.register(teamsRoutes, { prefix: "/api/teams" });
+
+const clientDist = path.resolve(__dirname, "../client/dist");
+if (fs.existsSync(clientDist)) {
+    fastify.register(fastifyStatic, {
+        root: clientDist,
+        prefix: "/"
+    });
+
+    fastify.setNotFoundHandler((req, res) => {
+        if (req.url === "/") {
+            return res.sendFile("index.html");
+        };
+    });
+}
 
 fastify.listen({
     host: process.env.HOST || "0.0.0.0",
